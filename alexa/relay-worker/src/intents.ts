@@ -87,10 +87,9 @@ const UNITS: Record<Lang, { h: [string, string]; m: [string, string]; s: [string
 const T = {
   it: {
     help:
-      "Puoi dire: voglio vedere seguito da un titolo, metti in pausa, riprendi, vai avanti di trenta secondi, " +
-      "torna indietro di un minuto, vai al minuto venti, prossimo episodio, salta l'intro, chiudi il video, " +
-      "oppure cerca seguito da un titolo. Per muoverti: su, giù, sinistra, destra, ok e torna.",
+      "Puoi dire: apri nuvio",
     ready: "Nuvio è pronto.",
+    opened: "Apro Nuvio.",
     whatNext: "Cosa vuoi fare?",
     didntUnderstand: "Non ho capito.",
     ok: "Ok.",
@@ -124,6 +123,10 @@ const T = {
       nothing_playing: "Non c'è niente in riproduzione.",
       not_ready: "Nuvio non è ancora pronto.",
       tv_offline: "Nuvio non è aperto sulla TV, oppure non è connesso.",
+      opening: "Apro Nuvio.",
+      overlay_permission_required:
+        "Nuvio non può aprirsi da solo. Attiva l'override del tasto Home nelle impostazioni di Nuvio.",
+      open_failed: "Non sono riuscita ad aprire Nuvio.",
       timeout: "La TV non ha risposto.",
     } as Record<string, string>,
     playing: (title: string) => `Avvio ${title}.`,
@@ -136,11 +139,9 @@ const T = {
     searching: (q: string) => `Cerco ${q}.`,
   },
   en: {
-    help:
-      "You can say: play followed by a title, pause, resume, skip forward thirty seconds, go back one minute, " +
-      "go to minute twenty, next episode, skip the intro, close the video, or search for followed by a title. " +
-      "To move around: up, down, left, right, select and press back.",
+    help: "You can say: play",
     ready: "Nuvio is ready.",
+    opened: "Opening Nuvio.",
     whatNext: "What would you like to do?",
     didntUnderstand: "Sorry, I didn't get that.",
     ok: "Okay.",
@@ -174,6 +175,10 @@ const T = {
       nothing_playing: "Nothing is playing.",
       not_ready: "Nuvio isn't ready yet.",
       tv_offline: "Nuvio isn't open on the TV, or it isn't connected.",
+      opening: "Opening Nuvio.",
+      overlay_permission_required:
+        "Nuvio can't open itself yet. Turn on the Home button override in Nuvio's settings.",
+      open_failed: "I couldn't open Nuvio.",
       timeout: "The TV didn't respond.",
     } as Record<string, string>,
     playing: (title: string) => `Starting ${title}.`,
@@ -245,7 +250,8 @@ export function mapRequest(request: {
   const t = T[langOf(request.locale)];
   const reply = (response: AlexaResponse): IntentOutcome => ({ kind: "reply", response });
 
-  if (request.type === "LaunchRequest") return reply(say(`${t.ready} ${t.help}`, false, t.whatNext));
+  // "Alexa, open <skill>" opens Nuvio on the TV; respond() then keeps listening for a command.
+  if (request.type === "LaunchRequest") return { kind: "command", command: { cmd: "open" } };
   if (request.type === "SessionEndedRequest") return reply(silent());
   if (request.type !== "IntentRequest" || !request.intent) return reply(say(t.didntUnderstand));
 
@@ -346,6 +352,11 @@ export function speakResult(command: TvCommand, result: TvReply, lang: Lang = "i
 export function respond(command: TvCommand, result: TvReply, lang: Lang): AlexaResponse {
   if (result.ok && result.code === "key_sent") {
     return { version: "1.0", response: { shouldEndSession: false } };
+  }
+  if (command.cmd === "open" && result.ok) {
+    // Opened: keep the session open so the next command needs no wake word or skill name.
+    const t = T[lang];
+    return say(`${t.opened} ${t.whatNext}`, false, t.whatNext);
   }
   return say(speakResult(command, result, lang));
 }

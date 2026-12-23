@@ -93,7 +93,8 @@ class ThemeSettingsViewModel @Inject constructor(
                         customColors = resolveCustomThemeColors(selection.customColors, memberAccess.tier)
                     ),
                     availableAppThemes(entitlements),
-                    memberAccess.tier != null
+                    // Fork modification: gradient custom themes are always enabled.
+                    true
                 )
             }
                 .distinctUntilChanged()

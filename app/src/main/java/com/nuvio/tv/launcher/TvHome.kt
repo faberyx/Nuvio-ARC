@@ -116,6 +116,13 @@ class TvBoot : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         // Put the Home override back first if the TV turned it off during boot.
         AccessibilityRepair.restore(c)
+        // Connect the voice relay at boot, so Alexa can open Nuvio before it was opened by hand.
+        // BOOT_COMPLETED may start a specialUse foreground service from the background.
+        runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(
+                c, Intent(c, com.nuvio.tv.core.voice.NuvioCommandService::class.java)
+            )
+        }
         val home = c.flag("home")
         if (HomeMode.startup.onBootCompleted(home, c.flag("boot", true),
                 home && HomeMode.current(c) == c.packageName, SystemClock.elapsedRealtime()))

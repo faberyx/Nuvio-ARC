@@ -37,5 +37,7 @@ fun resolveAppTheme(
     }
 }
 
+// Fork modification: two-tone gradient custom themes are always available here,
+// regardless of supporter/member tier.
 fun resolveCustomThemeColors(colors: CustomThemeColors, memberTier: MemberTier?): CustomThemeColors =
-    if (memberTier == null) CustomThemeColors.solid(colors.second) else colors
+    colors
