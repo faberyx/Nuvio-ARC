@@ -101,9 +101,13 @@ class VoiceCommandClient @Inject constructor(
     }
 
     private fun openNuvio(): VoiceResult {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
-            !Settings.canDrawOverlays(context)
-        ) {
+        // Android blocks activity starts from the background. Two things lift that for Nuvio:
+        // its launcher Accessibility service being bound (the Home override), or the overlay
+        // permission granted over ADB.
+        val canLaunch = com.nuvio.tv.launcher.TvKeys.connected.value ||
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M ||
+            Settings.canDrawOverlays(context)
+        if (!canLaunch) {
             return VoiceResult.fail("overlay_permission_required")
         }
 

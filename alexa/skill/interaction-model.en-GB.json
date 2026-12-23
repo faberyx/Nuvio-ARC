@@ -6,10 +6,7 @@
                 {
                     "name": "ApriNuvioIntent",
                     "slots": [],
-                    "samples": [
-                        "open nuvio",
-                        "open movies"
-                    ]
+                    "samples": ["open nuvio"]
                 },                
                 {
                     "name": "AMAZON.CancelIntent",

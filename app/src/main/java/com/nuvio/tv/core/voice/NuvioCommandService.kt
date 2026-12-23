@@ -42,12 +42,20 @@ class NuvioCommandService : Service() {
                 0
             }
 
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(),
-            foregroundType,
-        )
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                foregroundType,
+            )
+        } catch (e: Exception) {
+            // SecurityException (missing permission) or ForegroundServiceStartNotAllowedException
+            // (started from the background): stop instead of crashing the app.
+            android.util.Log.w("NuvioCommandService", "Could not start in the foreground", e)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
 
         voiceCommandClient.start()
 
