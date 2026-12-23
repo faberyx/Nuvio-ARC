@@ -13,7 +13,12 @@ enum class CosmeticEntitlement {
 data class CosmeticEntitlements(
     val unlocked: Set<CosmeticEntitlement> = emptySet()
 ) {
-    fun includes(entitlement: CosmeticEntitlement): Boolean = entitlement in unlocked
+    // Fork modification: the Gold theme (and its launcher icons) are always
+    // unlocked here, regardless of supporter/member tier.
+    private val forkUnlocked = setOf(CosmeticEntitlement.GOLD_THEME)
+
+    fun includes(entitlement: CosmeticEntitlement): Boolean =
+        entitlement in forkUnlocked || entitlement in unlocked
 
     companion object {
         val None = CosmeticEntitlements()
