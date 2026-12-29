@@ -141,4 +141,6 @@ internal fun SettingsCategory.searchTitle(): Int = when (this) {
     SettingsCategory.ABOUT -> R.string.about_title
     SettingsCategory.DEBUG -> R.string.settings_debug
     SettingsCategory.EXPERIENCE -> R.string.settings_experience
+    SettingsCategory.IPTV -> R.string.tv_nav_live
+    SettingsCategory.SPORTS -> R.string.tv_nav_sports
 }

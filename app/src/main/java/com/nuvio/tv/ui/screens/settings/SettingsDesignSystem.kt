@@ -798,7 +798,7 @@ internal fun SettingsGroupCard(
 @Composable
 internal fun SettingsToggleRow(
     title: String,
-    subtitle: String?,
+    subtitle: String? = null,
     checked: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -898,7 +898,7 @@ internal fun SettingsToggleRow(
 @Composable
 internal fun SettingsActionRow(
     title: String,
-    subtitle: String?,
+    subtitle: String? = null,
     value: String? = null,
     /** Overrides the style-derived row shape (and the focus ring that follows it).
      *  Null keeps settingsRowShape() - the default pill in the CLASSIC style. */
