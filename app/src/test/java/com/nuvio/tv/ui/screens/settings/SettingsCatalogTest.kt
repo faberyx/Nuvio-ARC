@@ -8,7 +8,7 @@ import org.junit.Test
 class SettingsCatalogTest {
 
     @Test
-    fun `primary profile in advanced debug build sees the twelve entries in group order`() {
+    fun `primary profile in advanced debug build sees the menu entries in group order`() {
         val categories = visibleSettingsCategories(
             isPrimaryProfile = true,
             isEssentialMode = false,
@@ -22,6 +22,8 @@ class SettingsCatalogTest {
                 SettingsCategory.LAYOUT,
                 SettingsCategory.CONTENT_DISCOVERY,
                 SettingsCategory.PLAYBACK,
+                SettingsCategory.IPTV,
+                SettingsCategory.SPORTS,
                 SettingsCategory.SOUND,
                 SettingsCategory.SUBTITLES,
                 SettingsCategory.PICTURE,
