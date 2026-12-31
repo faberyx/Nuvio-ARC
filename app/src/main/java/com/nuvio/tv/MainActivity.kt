@@ -1074,7 +1074,10 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
                     val handleExitApp: () -> Unit = {
-                        if (!confirmExitEnabled || backPressedOnce) {
+                        val launcherMode = flag("home")
+                        if (launcherMode) {
+                            homeRequests.intValue++
+                        } else if (!confirmExitEnabled || backPressedOnce) {
                             finishAffinity()
                             finishAndRemoveTask()
                             if (confirmExitEnabled) {
@@ -1775,33 +1778,6 @@ open class MainActivity : ComponentActivity() {
                         currentRoute == item.route || currentRoute?.startsWith("${item.route}/") == true
                     }?.route
                     val selectedDrawerItem = drawerItems.firstOrNull { it.route == selectedDrawerRoute } ?: drawerItems.first()
-
-                    val confirmExitEnabled by profileManager.confirmExitEnabled.collectAsState()
-                    var backPressedOnce by remember { mutableStateOf(false) }
-                    LaunchedEffect(backPressedOnce) {
-                        if (backPressedOnce) {
-                            delay(2000L)
-                            backPressedOnce = false
-                        }
-                    }
-                    val handleExitApp: () -> Unit = {
-                        val launcherMode = flag("home")
-                        if (launcherMode) {
-                            homeRequests.intValue++
-                        } else if (!confirmExitEnabled || backPressedOnce) {
-                            finishAffinity()
-                            finishAndRemoveTask()
-                            if (confirmExitEnabled) {
-                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.scheduleImmediate(this@MainActivity)
-                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.schedulePeriodic(this@MainActivity)
-                                // Kill the process to free RAM on low-memory devices.
-                                android.os.Process.killProcess(android.os.Process.myPid())
-                            }
-                        } else {
-                            backPressedOnce = true
-                            com.nuvio.tv.ui.components.ArcNotice.makeText(this@MainActivity, getString(R.string.confirm_exit_toast), Toast.LENGTH_SHORT).show()
-                        }
-                    }
 
                     val updateViewModel: UpdateViewModel = hiltViewModel(this@MainActivity)
                     val updateState by updateViewModel.uiState.collectAsState()

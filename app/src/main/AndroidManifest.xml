@@ -98,6 +98,7 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Persistent authenticated WebSocket connection for remote voice commands." />
         </service>
+        <service
             android:name=".core.share.FilmShareService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
