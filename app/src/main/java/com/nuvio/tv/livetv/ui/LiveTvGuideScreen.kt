@@ -243,7 +243,6 @@ fun LiveTvGuideScreen(
         fullscreen = true
     }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    val selectedPlaylistId by viewModel.selectedPlaylistId.collectAsStateWithLifecycle()
     val guideGroups = ui.groups
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val user by viewModel.userState.collectAsStateWithLifecycle()
@@ -317,8 +316,6 @@ fun LiveTvGuideScreen(
     }
     val gridFocus = remember { FocusRequester() }
     val groupsFocus = remember { FocusRequester() }
-    val playlistsFocus = remember { FocusRequester() }
-    var playlistFocused by remember { mutableStateOf(false) }
     val contentFocus = LocalContentFocusRequester.current
 
     var column by remember { mutableStateOf(GuideColumn.CHANNEL) }
@@ -381,9 +378,6 @@ fun LiveTvGuideScreen(
     var pinRemovesLock by remember { mutableStateOf(false) }
     val playlistNames by viewModel.playlistNames.collectAsStateWithLifecycle()
     val collapsedPlaylists by viewModel.collapsedPlaylists.collectAsStateWithLifecycle()
-    LaunchedEffect(playlistNames) {
-        if (playlistNames.isNotEmpty() && selectedPlaylistId != null && selectedPlaylistId !in playlistNames) viewModel.selectPlaylist(null)
-    }
     var savedMovedKey by remember { mutableStateOf<String?>(null) }
     var visibilityChannels by remember { mutableStateOf<List<LiveChannel>>(emptyList()) }
     val pendingVisibility = remember { mutableStateMapOf<String, ChannelVisibility>() }
@@ -568,14 +562,6 @@ fun LiveTvGuideScreen(
                 if (runCatching { groupsFocus.requestFocus() }.isSuccess) break
                 runCatching { groupsListState.scrollToItem((idx - 3).coerceAtLeast(0)) }
             }
-        }
-    }
-
-    // Cycling playlists keeps the target group visible without taking focus from the selector.
-    LaunchedEffect(playlistFocused, ui.selectedGroupId, collapsedPlaylists) {
-        if (playlistFocused && groupsOpen) {
-            val index = groupListIndex(guideGroups, ui.selectedGroupId, settings.groupPlaylistHeadings, collapsedPlaylists)
-            if (index >= 0) groupsListState.scrollToItem((index - 3).coerceAtLeast(0))
         }
     }
 
@@ -1132,41 +1118,6 @@ fun LiveTvGuideScreen(
                     animationSpec = androidx.compose.animation.core.tween(220),
                     label = "groupsWidth"
                 )
-                if (groupsWidth > 1.dp && settings.showPlaylistSelector) Column(
-                    Modifier.width(72.dp).fillMaxHeight().padding(end = 6.dp)
-                        .focusRequester(playlistsFocus)
-                        .onFocusChanged { playlistFocused = it.hasFocus }
-                        .onPreviewKeyEvent { e ->
-                            if (e.key == Key.DirectionLeft || e.key == Key.DirectionRight ||
-                                e.key == Key.DirectionUp || e.key == Key.DirectionDown) {
-                                if (e.type == KeyEventType.KeyDown) when (e.key) {
-                                    Key.DirectionLeft -> { groupsFocusJob?.cancel(); openSidebar() }
-                                    Key.DirectionRight -> focusGroups()
-                                    else -> {
-                                        val ids = listOf<String?>(null) + playlistNames.keys
-                                        val current = ids.indexOf(selectedPlaylistId).coerceAtLeast(0)
-                                        val delta = if (e.key == Key.DirectionUp) -1 else 1
-                                        val id = ids[Math.floorMod(current + delta, ids.size)]
-                                        groupsFocusJob?.cancel()
-                                        pendingGroupId = null
-                                        viewModel.selectPlaylist(id)
-                                        if (id in collapsedPlaylists) id?.let { viewModel.togglePlaylistCollapsed(it) }
-                                    }
-                                }
-                                true
-                            } else false
-                        }
-                ) {
-                    LiveText("Playlists", color = NuvioTheme.colors.TextSecondary, size = 11.sp)
-                    LiveFocusRow(Modifier.fillMaxWidth(), onClick = { focusGroups() }, horizontalPadding = 6.dp) { focused ->
-                        val sourceId = if (playlistFocused) selectedPlaylistId else ui.groups.firstOrNull {
-                            it.id == (pendingGroupId ?: ui.selectedGroupId)
-                        }?.sourceId
-                        LiveText(sourceId?.let { playlistNames[it] } ?: "All playlists",
-                            color = focusedTextColor(focused), size = 11.sp, maxLines = 2)
-                    }
-                    if (playlistFocused) LiveText("▲ ▼  Change", color = NuvioTheme.colors.TextSecondary, size = 10.sp)
-                }
                 if (groupsWidth > 1.dp) androidx.compose.runtime.CompositionLocalProvider(LocalGuideScale provides guideScale(settings)) { GroupColumn(
                     width = groupsWidth,
                     tileHeight = guideRowHeight(settings) - 2.dp,
@@ -1194,12 +1145,7 @@ fun LiveTvGuideScreen(
                         if (ui.selectedGroupId in groupHiddenPending) viewModel.selectGroup(ui.defaultGroupId)
                         groupVisibilityList = null
                     },
-                    onLeft = {
-                        viewModel.highlightPlaylist(ui.groups.firstOrNull {
-                            it.id == (pendingGroupId ?: ui.selectedGroupId)
-                        }?.sourceId)
-                        runCatching { playlistsFocus.requestFocus() }
-                    },
+                    onLeft = { openSidebar() },
                     playlistNames = playlistNames,
                     showPlaylistHeadings = settings.groupPlaylistHeadings,
                     collapsed = collapsedPlaylists,

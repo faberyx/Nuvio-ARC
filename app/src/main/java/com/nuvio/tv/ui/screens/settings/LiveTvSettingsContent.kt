@@ -594,12 +594,6 @@ internal fun LiveTvSettingsContent(
                         { update { it.copy(groupPlaylistHeadings = !it.groupPlaylistHeadings) } }
                     )
                     SettingsToggleRow(
-                        "Playlist Selector",
-                        "The guide's column for jumping between playlists. Off, the guide just lists every group and channel — playlists never filtered the list, so nothing is hidden",
-                        s.showPlaylistSelector,
-                        { update { it.copy(showPlaylistSelector = !it.showPlaylistSelector) } }
-                    )
-                    SettingsToggleRow(
                         "Show Channel Counts",
                         "The number of channels next to each group",
                         s.showGroupCounts,
