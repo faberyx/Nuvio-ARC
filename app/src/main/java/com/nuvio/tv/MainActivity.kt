@@ -3,6 +3,7 @@ package com.nuvio.tv
 import com.nuvio.tv.ui.v2.atmosphere.noirDollyCapture
 import androidx.compose.runtime.SideEffect
 import com.nuvio.tv.data.local.DeviceUiPreferenceStore
+import com.nuvio.tv.launcher.flag
 import com.nuvio.tv.data.local.V2AppearancePreferenceStore
 import com.nuvio.tv.ui.v2.appearance.ResolvedAppearance
 import com.nuvio.tv.ui.v2.appearance.rememberStableUiScale
@@ -21,6 +22,8 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.nuvio.tv.core.voice.NuvioCommandService
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -265,6 +268,7 @@ val LocalContentFocusRequester = compositionLocalOf { FocusRequester.Default }
 private const val SIDEBAR_AUTO_COLLAPSE_DELAY_MS = 3_000L
 private const val FIRST_TRACKER_REFRESH_DELAY_MS = 8_000L
 private const val SIDEBAR_FOCUS_RECOVERY_ATTEMPTS = 15
+private const val VOICE_KEY_REPEAT_DELAY_MS = 150L
 
 private const val MAX_SUPPORTED_FONT_SCALE = 1.15f
 
@@ -312,6 +316,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var layoutPreferenceDataStore: LayoutPreferenceDataStore
+
+    @Inject
+    lateinit var voiceCommandBus: com.nuvio.tv.core.voice.VoiceCommandBus
 
     @Inject
     lateinit var experienceModeDataStore: ExperienceModeDataStore
@@ -460,6 +467,7 @@ open class MainActivity : ComponentActivity() {
     @Volatile private var playerPageOpen = false
     @Volatile private var searchKeyOpensSearch = false
     private val searchKeyPresses = mutableIntStateOf(0)
+    private val homeRequests = mutableIntStateOf(0)
 
     @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
     override fun attachBaseContext(newBase: Context) {
@@ -484,6 +492,10 @@ open class MainActivity : ComponentActivity() {
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("activity_create")
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        ContextCompat.startForegroundService(
+            this,
+            Intent(this, NuvioCommandService::class.java),
+        )
         com.nuvio.tv.data.repository.ArcLiveScreens.track(this)
         if (handOverToOpenScreen(savedInstanceState)) return
         hideSystemBarsOnHandheld()
@@ -1254,6 +1266,72 @@ open class MainActivity : ComponentActivity() {
                         else -> Screen.Home.route
                     }
                     val navController = rememberNavController()
+                    // Alexa voice control fallback handler (lowest priority): anything the
+                    // player didn't claim lands here. Search navigates; player commands report
+                    // that nothing is playing.
+                    DisposableEffect(navController, layoutChosen) {
+                        val unregister = voiceCommandBus.register(com.nuvio.tv.core.voice.VoiceCommandBus.PRIORITY_APP) { command ->
+                            when (command) {
+                                is com.nuvio.tv.core.voice.VoiceCommand.Search -> {
+                                    if (!layoutChosen) {
+                                        com.nuvio.tv.core.voice.VoiceResult.fail("not_ready")
+                                    } else {
+                                        voiceCommandBus.requestSearch(command.query)
+                                        navController.navigate(Screen.Search.route) {
+                                            launchSingleTop = true
+                                        }
+                                        com.nuvio.tv.core.voice.VoiceResult.ok("searching")
+                                    }
+                                }
+                                // Remote-control keys: injected into this activity like real
+                                // D-pad presses, spaced out so focus (and lazy lists) can follow.
+                                is com.nuvio.tv.core.voice.VoiceCommand.Key -> {
+                                    lifecycleScope.launch {
+                                        repeat(command.count) {
+                                            if (it > 0) delay(VOICE_KEY_REPEAT_DELAY_MS)
+                                            sendVoiceKey(command.key.keyCode)
+                                        }
+                                    }
+                                    com.nuvio.tv.core.voice.VoiceResult.ok("key_sent")
+                                }
+                                // Plain "indietro" / "go back" with no video on screen: there is
+                                // nothing to rewind, so it means the Back button.
+                                is com.nuvio.tv.core.voice.VoiceCommand.SeekBy -> {
+                                    if (command.backIfIdle) {
+                                        lifecycleScope.launch { sendVoiceKey(KeyEvent.KEYCODE_BACK) }
+                                        com.nuvio.tv.core.voice.VoiceResult.ok("key_sent")
+                                    } else {
+                                        com.nuvio.tv.core.voice.VoiceResult.fail("nothing_playing")
+                                    }
+                                }
+                                // Precheck for "play <title>": the coordinator resolves the
+                                // title only once a screen has agreed it can be opened.
+                                is com.nuvio.tv.core.voice.VoiceCommand.Play -> {
+                                    if (!layoutChosen) {
+                                        com.nuvio.tv.core.voice.VoiceResult.fail("not_ready")
+                                    } else {
+                                        com.nuvio.tv.core.voice.VoiceResult.ok("ready")
+                                    }
+                                }
+                                is com.nuvio.tv.core.voice.VoiceCommand.OpenTitle -> {
+                                    // Same path as "play" from post-play recommendations: the
+                                    // details screen picks the next episode to watch and hands
+                                    // off to the sources screen, which applies auto-play.
+                                    navController.navigate(
+                                        Screen.Detail.createRoute(
+                                            itemId = command.id,
+                                            itemType = command.type,
+                                            addonBaseUrl = command.addonBaseUrl,
+                                            playOnLoad = true
+                                        )
+                                    )
+                                    com.nuvio.tv.core.voice.VoiceResult.ok("playing")
+                                }
+                                else -> com.nuvio.tv.core.voice.VoiceResult.fail("nothing_playing")
+                            }
+                        }
+                        onDispose { unregister() }
+                    }
                     // Back stack ViewModels live in a store of their own that ends with this
                     // navigation subtree, so a profile switch does not leave old screens running.
                     val navViewModelStoreOwner = rememberNavSessionViewModelStoreOwner(navController)
@@ -1311,6 +1389,21 @@ open class MainActivity : ComponentActivity() {
                     val searchPresses = searchKeyPresses.intValue
                     LaunchedEffect(searchPresses) {
                         if (searchPresses > 0) navigateToDrawerRoute(navController, currentRoute, Screen.Search.route)
+                    }
+                    val homePresses = homeRequests.intValue
+                    LaunchedEffect(homePresses) {
+                        if (homePresses == 0) return@LaunchedEffect
+                        val current = navController.currentDestination?.route
+                        // Leave sign-in, profile and first-run setup screens alone.
+                        if (!needsExperienceSelection && current !in SEARCH_KEY_IGNORED_ROUTES) {
+                            // Pop to Home rather than navigate: navigateToDrawerRoute saves the popped
+                            // screens against Home (the start destination) and restoreState can bring
+                            // Details or the player straight back.
+                            if (current == Screen.Home.route || !navController.popBackStack(Screen.Home.route, inclusive = false)) {
+                                navigateToDrawerRoute(navController, current, Screen.Home.route)
+                            }
+                        }
+                        homeRequests.intValue = 0
                     }
                     DisposableEffect(Unit) {
                         onDispose {
@@ -1683,6 +1776,33 @@ open class MainActivity : ComponentActivity() {
                     }?.route
                     val selectedDrawerItem = drawerItems.firstOrNull { it.route == selectedDrawerRoute } ?: drawerItems.first()
 
+                    val confirmExitEnabled by profileManager.confirmExitEnabled.collectAsState()
+                    var backPressedOnce by remember { mutableStateOf(false) }
+                    LaunchedEffect(backPressedOnce) {
+                        if (backPressedOnce) {
+                            delay(2000L)
+                            backPressedOnce = false
+                        }
+                    }
+                    val handleExitApp: () -> Unit = {
+                        val launcherMode = flag("home")
+                        if (launcherMode) {
+                            homeRequests.intValue++
+                        } else if (!confirmExitEnabled || backPressedOnce) {
+                            finishAffinity()
+                            finishAndRemoveTask()
+                            if (confirmExitEnabled) {
+                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.scheduleImmediate(this@MainActivity)
+                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.schedulePeriodic(this@MainActivity)
+                                // Kill the process to free RAM on low-memory devices.
+                                android.os.Process.killProcess(android.os.Process.myPid())
+                            }
+                        } else {
+                            backPressedOnce = true
+                            com.nuvio.tv.ui.components.ArcNotice.makeText(this@MainActivity, getString(R.string.confirm_exit_toast), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+
                     val updateViewModel: UpdateViewModel = hiltViewModel(this@MainActivity)
                     val updateState by updateViewModel.uiState.collectAsState()
                     val updateBannerState = updateState.copy(
@@ -1960,6 +2080,8 @@ open class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.nuvio.tv.launcher.HomeMode.startup.onResume()
+        com.nuvio.tv.launcher.AccessibilityRepair.restore(this)
         com.nuvio.tv.core.player.MemoryPressure.inFront = true
         com.nuvio.tv.data.repository.ArcHeartbeat.noteFront(true)
         com.nuvio.tv.core.image.PosterUpdates.cameBack(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
@@ -2036,8 +2158,27 @@ open class MainActivity : ComponentActivity() {
         true
     }.getOrDefault(false)
 
+    /** Delivers a down/up pair through the normal key path (focus, BackHandlers, idle wake-up). */
+    private fun sendVoiceKey(keyCode: Int) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val downHandled = dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+        val upHandled = dispatchKeyEvent(
+            KeyEvent(now, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, keyCode, 0)
+        )
+        // Injected Back reaches onBackPressed via Activity.onKeyUp; if predictive back is ever
+        // enabled that path is skipped, so fall back to the dispatcher when nothing took it.
+        if (keyCode == KeyEvent.KEYCODE_BACK && !downHandled && !upHandled) {
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Handle Home before setIntent, so getIntent() keeps the last real deep link or launch intent.
+        if (intent.action == com.nuvio.tv.launcher.HomeMode.GO) {
+            homeRequests.intValue++
+            return
+        }
         setIntent(intent)
         captureDeepLinkIntent(intent)
         captureLaunchIntent(intent)

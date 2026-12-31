@@ -138,6 +138,7 @@ class StreamScreenViewModel @Inject constructor(
     private val partyRuntime: com.nuvio.tv.core.party.PartyRuntime,
     private val profileManager: com.nuvio.tv.core.profile.ProfileManager,
     private val scoutMixSession: com.nuvio.tv.core.player.ScoutMixSession,
+    voiceAutoPlayRequest: com.nuvio.tv.core.voice.VoiceAutoPlayRequest,
     savedStateHandle: SavedStateHandle,
     private val ratingLimits: com.nuvio.tv.core.ratinglimit.RatingLimitGate,
     private val profileSync: com.nuvio.tv.core.sync.ProfileSyncService,
@@ -344,6 +345,8 @@ class StreamScreenViewModel @Inject constructor(
     private val manualSelection: Boolean = savedStateHandle.get<String>("manualSelection")
         ?.toBooleanStrictOrNull()
         ?: false
+    private val voiceStartedPlayback: Boolean =
+        !manualSelection && voiceAutoPlayRequest.consume(contentId, videoId)
     private val pickForMe: Boolean = !manualSelection &&
         savedStateHandle.get<String>("pickForMe")?.toBooleanStrictOrNull() == true
     private val streamCacheKey: String = "${contentType.lowercase()}|$videoId"
@@ -628,7 +631,9 @@ class StreamScreenViewModel @Inject constructor(
             // before the scrape is even built, and applySuccess does ordering,
             // badge-merge and chip-merge work on Main afterwards. Logging only.
             val loadSplitT0 = SystemClock.elapsedRealtime()
-            val playerSettings = playerSettingsDataStore.playerSettings.first().forMixPick(pickForMe)
+            val playerSettings = playerSettingsDataStore.playerSettings.first()
+                .let { settings -> if (voiceStartedPlayback) com.nuvio.tv.core.voice.VoiceAutoPlayRequest.forVoice(settings) else settings }
+                .forMixPick(pickForMe)
             val newListSort = playerSettings.streamListSort
             synchronized(listOrderLock) {
                 if (newListSort != listSort) {

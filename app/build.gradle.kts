@@ -186,6 +186,8 @@ android {
         buildConfigField("String", "IMDB_RATINGS_API_BASE_URL", "\"${localProperties.getProperty("IMDB_RATINGS_API_BASE_URL", "")}\"")
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${localProperties.getProperty("TRAKT_CLIENT_ID", "")}\"")
         buildConfigField("String", "TRAKT_CLIENT_SECRET", "\"${localProperties.getProperty("TRAKT_CLIENT_SECRET", "")}\"")
+        buildConfigField("String", "VOICE_RELAY_URL", "\"${localProperties.getProperty("VOICE_RELAY_URL", "")}\"")
+        buildConfigField("String", "VOICE_RELAY_TOKEN", "\"${localProperties.getProperty("VOICE_RELAY_TOKEN", "")}\"")
         buildConfigField("String", "TRAKT_PREVIOUS_CLIENT_ID", "\"${localProperties.getProperty("TRAKT_PREVIOUS_CLIENT_ID", "")}\"")
         buildConfigField("String", "TRAKT_PREVIOUS_CLIENT_SECRET", "\"${localProperties.getProperty("TRAKT_PREVIOUS_CLIENT_SECRET", "")}\"")
         buildConfigField("String", "TRAKT_API_URL", "\"${localProperties.getProperty("TRAKT_API_URL", "https://api.trakt.tv/")}\"")
