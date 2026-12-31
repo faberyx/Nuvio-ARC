@@ -28,6 +28,7 @@ class SettingsCatalogTest {
                 SettingsCategory.SUBTITLES,
                 SettingsCategory.PICTURE,
                 SettingsCategory.TRACKING,
+                SettingsCategory.LAUNCHER,
                 SettingsCategory.HELP,
                 SettingsCategory.DEBUG
             ),
@@ -104,7 +105,7 @@ class SettingsCatalogTest {
                 SettingsCategory.APPEARANCE,
                 SettingsCategory.CONTENT_DISCOVERY,
                 SettingsCategory.TRACKING,
-                SettingsCategory.HELP
+                SettingsCategory.LAUNCHER
             ),
             dividerBefore
         )

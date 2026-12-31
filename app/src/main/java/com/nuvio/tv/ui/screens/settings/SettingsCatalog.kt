@@ -46,7 +46,7 @@ private val MENU = listOf(
     SettingsCategory.SEARCH, SettingsCategory.ACCOUNT, SettingsCategory.APPEARANCE, SettingsCategory.LAYOUT,
     SettingsCategory.CONTENT_DISCOVERY, SettingsCategory.PLAYBACK, SettingsCategory.IPTV, SettingsCategory.SPORTS,
     SettingsCategory.SOUND, SettingsCategory.SUBTITLES, SettingsCategory.PICTURE, SettingsCategory.SCOUT,
-    SettingsCategory.TRACKING, SettingsCategory.HELP, SettingsCategory.DEBUG
+    SettingsCategory.TRACKING, SettingsCategory.LAUNCHER, SettingsCategory.HELP, SettingsCategory.DEBUG
 )
 
 private val ESSENTIAL_MENU = SettingsCategory.entries.filter { it.ordinal < SettingsCategory.EXPERIENCE.ordinal }
