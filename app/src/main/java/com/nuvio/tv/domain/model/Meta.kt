@@ -53,7 +53,9 @@ data class Meta(
     val hasLogo: Boolean? = null,
     val hasLinks: Boolean? = null,
     val hasVideos: Boolean? = null,
-    val seasonPosters: Map<Int, String> = emptyMap()
+    val seasonPosters: Map<Int, String> = emptyMap(),
+    /** Whose score [imdbRating] is. Add-ons send IMDb's. */
+    val scoreSource: ScoreSource = ScoreSource.IMDB
 ) {
     val apiType: String
         get() = type.toApiString(rawType)
@@ -286,7 +288,8 @@ data class MetaTrailer(
     val ytId: String? = null,
     val lang: String? = null,
     val url: String? = null,
-    val thumbnail: String? = null
+    val thumbnail: String? = null,
+    val description: String? = null
 ) {
     val playbackKey: String?
         get() = ytId?.trim()?.takeIf(String::isNotBlank) ?: url?.trim()?.takeIf(String::isNotBlank)
