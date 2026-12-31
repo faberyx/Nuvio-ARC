@@ -779,8 +779,8 @@ class PlayerViewModel @Inject constructor(
         PlaybackLanes.requestsText(hud.lanes?.takeIf { it.auto }?.let { AutoSpeedup.hud() })?.let {
             rows += StatsRow("Requests", it, StatsDot.NONE)
         }
-        lastPingMs?.takeIf { it.matches(hud.transfer) }?.let { ping ->
-            rows += StatsRow("Server latency", "${ping.elapsedMs} ms", StatsDot.NONE)
+        serverLatencyText(lastPingMs, hud.transfer)?.let {
+            rows += StatsRow("Server latency", it, StatsDot.NONE)
         }
 
         // Last media request duration (dotless: legitimate values vary
@@ -1123,6 +1123,8 @@ class PlayerViewModel @Inject constructor(
     internal fun getAudioRoutingSnapshot(): AudioRoutingSnapshot? = controller.getAudioRoutingSnapshot()
 
     fun stopAndRelease() {
+        // The next episode or a suggestion follows: nobody else is to be stopped by that.
+        controller.partyBridge?.leaves()
         postPlayRecommendationController.stop()
         controller.stopAndRelease()
     }
@@ -1151,6 +1153,8 @@ class PlayerViewModel @Inject constructor(
     fun returnToPlayerFromPostPlay() {
         postPlayRecommendationController.returnToPlayer()
     }
+
+    fun dropPausedThumbnail() = controller.dropPausedThumbnail()
 
     fun scheduleHideControls() {
         controller.scheduleHideControls()
@@ -1321,6 +1325,8 @@ class PlayerViewModel @Inject constructor(
             val nextEpisodeSnapshot = controller.metaVideos.takeIf { it.isNotEmpty() }?.let {
                 externalPlaybackTracker.resolveNextEpisodeSnapshot(metadata, it)
             }
+            // A guest is away until something plays here again, also when the other app doesn't open.
+            if (controller.partyBridge?.hostsParty == false) controller.pausedFromOutside = true
             controller.stopAndRelease()
             val launched = try {
                 externalPlaybackTracker.launchPlayer(

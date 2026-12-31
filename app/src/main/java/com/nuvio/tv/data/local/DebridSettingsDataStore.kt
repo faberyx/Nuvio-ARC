@@ -137,6 +137,10 @@ class DebridSettingsDataStore @Inject constructor(
     suspend fun setProviderApiKey(providerId: String, apiKey: String) =
         setProviderApiKey(providerId, apiKey, profileManager.activeProfileId.value)
 
+    /** [signedInHere]: someone signed in on this box, not a key that came from another one. */
+    suspend fun setProviderApiKey(providerId: String, apiKey: String, signedInHere: Boolean) =
+        setProviderApiKey(providerId, apiKey, profileManager.activeProfileId.value, null, signedInHere)
+
     internal fun providerKeysForProfile(profileId: Int) = store(profileId).data.map { prefs ->
         DebridProviders.all().mapNotNull { provider ->
             providerKey(provider.id)?.let { prefs[it] }?.takeIf { it.isNotBlank() }?.let { provider.id to it }
@@ -147,14 +151,18 @@ class DebridSettingsDataStore @Inject constructor(
         providerId: String,
         apiKey: String,
         profileId: Int,
-        expected: String? = null
+        expected: String? = null,
+        signedInHere: Boolean = true
     ) {
         val provider = DebridProviders.byId(providerId) ?: return
         val normalized = apiKey.trim()
         store(profileId).edit { prefs ->
             val key = providerKey(provider.id) ?: return@edit
             if (expected != null && prefs[key].orEmpty() != expected) return@edit
+            val hadAccount = hasAnyVisibleApiKeyAfter(prefs, provider.id) || prefs[key].isNullOrBlank().not()
             prefs[key] = normalized
+            // The first account is there to play from. With one already saved, the switch is the viewer's own choice.
+            if (signedInHere && normalized.isNotBlank() && !hadAccount) prefs[enabledKey] = true
             if (normalized.isBlank() && !hasAnyVisibleApiKeyAfter(prefs, provider.id)) {
                 prefs[enabledKey] = false
             }

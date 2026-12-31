@@ -108,7 +108,8 @@ sealed class ContinueWatchingItem {
         val customLandscapePoster: String? = null,
         val mdbListRatings: com.nuvio.tv.domain.model.MDBListRatings? = null,
         val episodesLeft: Int? = null,
-        override val chooseEpisode: Boolean = false
+        override val chooseEpisode: Boolean = false,
+        val scoreSource: com.nuvio.tv.domain.model.ScoreSource = com.nuvio.tv.domain.model.ScoreSource.IMDB
     ) : ContinueWatchingItem()
 
     @Immutable
