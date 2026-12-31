@@ -67,8 +67,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentOf
@@ -261,6 +263,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 val LocalSidebarExpanded = compositionLocalOf { false }
+val LocalOpenSidebar = compositionLocalOf<() -> Unit> { {} }
 val LocalRootContentInset = compositionLocalOf { 0.dp }
 val LocalRootRoutes = compositionLocalOf<Set<String>> { emptySet() }
 val LocalContentFocusRequester = compositionLocalOf { FocusRequester.Default }
@@ -1711,6 +1714,8 @@ open class MainActivity : ComponentActivity() {
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
                     val strNavScout = stringResource(R.string.scout_title)
+                    val strNavLive = stringResource(R.string.tv_nav_live)
+                    val strNavSports = stringResource(R.string.tv_nav_sports)
                     val drawerItems = remember(
                         strNavHome,
                         strNavDiscover,
@@ -1718,6 +1723,8 @@ open class MainActivity : ComponentActivity() {
                         strNavLibrary,
                         strNavSettings,
                         strNavCalendar,
+                        strNavLive,
+                        strNavSports,
                         discoverLocation,
                         calendarInMenu,
                         scoutInMenu
@@ -1754,6 +1761,20 @@ open class MainActivity : ComponentActivity() {
                                     route = Screen.Library.route,
                                     label = strNavLibrary,
                                     iconRes = R.raw.sidebar_library
+                                )
+                            )
+                            add(
+                                DrawerItem(
+                                    route = Screen.LiveTv.route,
+                                    label = strNavLive,
+                                    icon = Icons.Default.LiveTv
+                                )
+                            )
+                            add(
+                                DrawerItem(
+                                    route = Screen.Sports.route,
+                                    label = strNavSports,
+                                    icon = Icons.Default.EmojiEvents
                                 )
                             )
                             if (calendarInMenu) {
@@ -2638,6 +2659,7 @@ private fun LegacySidebarScaffold(
         ) {
             CompositionLocalProvider(
                 LocalSidebarExpanded provides (drawerState.currentValue == DrawerValue.Open),
+                LocalOpenSidebar provides { drawerState.setValue(DrawerValue.Open) },
                 LocalRootContentInset provides rootContentInset,
                 LocalRootRoutes provides rootRoutes,
                 LocalContentFocusRequester provides contentFocusRequester
@@ -3211,6 +3233,7 @@ private fun ModernSidebarScaffold(
                 com.nuvio.tv.ui.v2.components.LocalSidebarPageLayout provides
                     sidebarPageLayout,
                 LocalSidebarExpanded provides isSidebarExpanded,
+                LocalOpenSidebar provides { isSidebarExpanded = true },
                 LocalContentFocusRequester provides contentFocusRequester,
                 com.nuvio.tv.ui.v2.components.LocalMainMenuBackdrop provides mainMenuBackdrop.takeIf { menuOnPicture }
             ) {
@@ -3567,6 +3590,8 @@ internal fun appRootRoutes(discoverInSidebar: Boolean, calendarInMenu: Boolean, 
     add(Screen.Search.route)
     if (scoutInMenu) add(Screen.Scout.route)
     add(Screen.Library.route)
+    add(Screen.LiveTv.route)
+    add(Screen.Sports.route)
     if (calendarInMenu) add(Screen.Calendar.route)
     add(Screen.Settings.route)
     if (discoverInSidebar) add(Screen.Discover.route)

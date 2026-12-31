@@ -8,7 +8,7 @@ import org.junit.Test
 /** App-list logic cases; startup and repair cases live in LauncherStartupTest. */
 class LauncherLogicTest {
     private fun tile(id: String, label: String = id, pkg: String = id.substringBefore('/'), aliases: Set<String> = emptySet()) =
-        TvTile(id, label, pkg, Intent(), aliases)
+        TvTile(id, label, pkg, Intent(), aliases = aliases)
 
     @Test fun tvEntryWinsAndKeepsThePhoneEntryAsAlias() {
         val merged = mergeLaunchTargets(
