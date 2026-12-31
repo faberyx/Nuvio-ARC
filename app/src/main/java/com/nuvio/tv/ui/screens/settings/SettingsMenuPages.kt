@@ -28,7 +28,7 @@ internal fun SettingsCategory.menuEntry(section: IntegrationSettingsSection?, is
             IntegrationSettingsSection.AnimeSkip -> SettingsCategory.PLAYBACK
             else -> SettingsCategory.CONTENT_DISCOVERY
         }
-        SettingsCategory.REPORT, SettingsCategory.ABOUT -> SettingsCategory.HELP
+        SettingsCategory.ADVANCED, SettingsCategory.REPORT, SettingsCategory.ABOUT -> SettingsCategory.HELP
         else -> this
     }
 

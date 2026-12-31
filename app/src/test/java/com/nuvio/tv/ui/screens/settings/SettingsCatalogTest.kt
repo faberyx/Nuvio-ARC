@@ -29,7 +29,6 @@ class SettingsCatalogTest {
                 SettingsCategory.PICTURE,
                 SettingsCategory.TRACKING,
                 SettingsCategory.LAUNCHER,
-                SettingsCategory.ADVANCED,
                 SettingsCategory.HELP,
                 SettingsCategory.DEBUG
             ),
