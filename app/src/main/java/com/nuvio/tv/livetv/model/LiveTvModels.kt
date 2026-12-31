@@ -364,6 +364,9 @@ data class LiveTvSettings(
     val onDemandAddonPosters: Boolean = true,
     /** Several playlists: list each playlist's groups under a foldable heading. */
     val groupPlaylistHeadings: Boolean = true,
+    /** The guide's playlist column (jumps between playlists). Off: the guide just lists every group and channel.
+     *  Selection never filtered the list, so nothing is lost by hiding it. */
+    val showPlaylistSelector: Boolean = true,
     /** Channel name editor (TiviMate style): prefixes/suffixes to remove, comma-separated. */
     val nameRemovals: String = "",
     /** Hidden developer tools (Test poster lookup). Turned on with a secret word. */

@@ -135,6 +135,7 @@ class LiveTvPreferences @Inject constructor(
         val searchPreview = booleanPreferencesKey("search_preview")
         val onDemandAddonPosters = booleanPreferencesKey("on_demand_addon_posters")
         val groupPlaylistHeadings = booleanPreferencesKey("group_playlist_headings")
+        val showPlaylistSelector = booleanPreferencesKey("show_playlist_selector")
         /** This TV has had Group by Playlist turned on once (per TV, never synced). */
         val groupPlaylistTurnedOn = booleanPreferencesKey("group_playlist_turned_on_once")
         /** This TV only: ids of playlists and guides removed here, not yet passed on by sync. */
@@ -380,6 +381,7 @@ class LiveTvPreferences @Inject constructor(
             searchPreview = p[Keys.searchPreview] ?: d.searchPreview,
             onDemandAddonPosters = p[Keys.onDemandAddonPosters] ?: d.onDemandAddonPosters,
             groupPlaylistHeadings = p[Keys.groupPlaylistHeadings] ?: d.groupPlaylistHeadings,
+            showPlaylistSelector = p[Keys.showPlaylistSelector] ?: d.showPlaylistSelector,
             nameRemovals = p[Keys.nameRemovals] ?: d.nameRemovals,
             developerTools = p[Keys.developerTools] ?: d.developerTools,
             browseByChannelName = p[Keys.browseByChannelName] ?: d.browseByChannelName,
@@ -611,6 +613,7 @@ class LiveTvPreferences @Inject constructor(
         p[Keys.searchPreview] = s.searchPreview
         p[Keys.onDemandAddonPosters] = s.onDemandAddonPosters
         p[Keys.groupPlaylistHeadings] = s.groupPlaylistHeadings
+        p[Keys.showPlaylistSelector] = s.showPlaylistSelector
         p[Keys.nameRemovals] = s.nameRemovals
         p[Keys.developerTools] = s.developerTools
         p[Keys.browseByChannelName] = s.browseByChannelName
