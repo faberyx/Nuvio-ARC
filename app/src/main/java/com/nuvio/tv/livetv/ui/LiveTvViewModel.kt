@@ -198,7 +198,8 @@ class LiveTvViewModel @Inject constructor(
         combine(hasSources, com.nuvio.tv.livetv.parental.ParentalControls.unlocked) { h, _ -> h },
         repository.providerGroupRanks
     ) { (channels, user, s), groupIdRaw, query, hasSrc, ranks ->
-        repository.buildUi(channels, user, s, groupIdRaw, query, hasSrc, providerRanks = ranks)
+        val effectiveGroupId = if (!s.groupPlaylistHeadings) ChannelGroup.ALL else groupIdRaw
+        repository.buildUi(channels, user, s, effectiveGroupId, query, hasSrc, providerRanks = ranks)
     }.onEach { session.lastGuideGroup = it.selectedGroupId }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LiveTvUiState())
 

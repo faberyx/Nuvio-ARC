@@ -536,6 +536,13 @@ fun LiveTvGuideScreen(
     }
 
     fun focusGroups() {
+        if (!settings.groupPlaylistHeadings) {
+            groupsOpen = false
+            pendingGroupId = null
+            groupsFocusJob?.cancel()
+            scope.launch { delay(60); runCatching { gridFocus.requestFocus() } }
+            return
+        }
         groupsOpen = true
         groupsFocusJob?.cancel()
         groupsFocusJob = scope.launch {
@@ -748,6 +755,16 @@ fun LiveTvGuideScreen(
             if (!fullscreen) focusGroups()
         }
     }
+    LaunchedEffect(settings.groupPlaylistHeadings) {
+        if (!settings.groupPlaylistHeadings) {
+            groupsOpen = false
+            pendingGroupId = null
+            if (ui.selectedGroupId != ChannelGroup.ALL) {
+                viewModel.selectGroup(ChannelGroup.ALL)
+                row = 0
+            }
+        }
+    }
     BackHandler(enabled = !sidebarExpanded) {
         when {
             column == GuideColumn.PROGRAM -> {
@@ -757,8 +774,8 @@ fun LiveTvGuideScreen(
             }
             // Browse by channel name: from the shows, Back goes to the channel name first.
             settings.browseByChannelName && !nameFocus && !groupsOpen -> nameFocus = true
-            // Back from the channels: the group list, with the group you're in highlighted.
-            !groupsOpen -> focusGroups()
+            // Back from the channels: the group list, or the sidebar when group/playlist filters are off.
+            settings.groupPlaylistHeadings && !groupsOpen -> focusGroups()
             else -> openSidebar()
         }
     }
@@ -916,7 +933,9 @@ fun LiveTvGuideScreen(
         } else floorSlot(now)
         if (atNow && !held) {
             resetToNow()
-            if (settings.browseByChannelName) nameFocus = true else focusGroups()
+            if (settings.browseByChannelName) nameFocus = true
+            else if (settings.groupPlaylistHeadings) focusGroups()
+            else openSidebar()
             return
         }
         // At the oldest show (or no catch-up on this channel): a tap opens the groups; holding
@@ -924,7 +943,9 @@ fun LiveTvGuideScreen(
         if (block.startMs <= earliest || (ch.catchup == null && block.startMs <= now)) {
             if (!held) {
                 resetToNow()
-                if (settings.browseByChannelName) nameFocus = true else focusGroups()
+                if (settings.browseByChannelName) nameFocus = true
+                else if (settings.groupPlaylistHeadings) focusGroups()
+                else openSidebar()
             }
             return
         }
@@ -1116,7 +1137,7 @@ fun LiveTvGuideScreen(
                     .padding(start = 20.dp)
             ) {
                 val groupsWidth by androidx.compose.animation.core.animateDpAsState(
-                    targetValue = if (groupsOpen) 190.dp * guideScale(settings).coerceAtLeast(1f) else 0.dp,
+                    targetValue = if (groupsOpen && settings.groupPlaylistHeadings) 190.dp * guideScale(settings).coerceAtLeast(1f) else 0.dp,
                     animationSpec = androidx.compose.animation.core.tween(220),
                     label = "groupsWidth"
                 )
@@ -1380,7 +1401,9 @@ fun LiveTvGuideScreen(
                                 // when the button is let go, so a hold never opens the groups first.
                                 if (nameFocus && (event.key == Key.DirectionLeft || event.key == Key.DirectionRight)) {
                                     if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
-                                        if (event.key == Key.DirectionLeft) focusGroups()
+                                        if (event.key == Key.DirectionLeft) {
+                                            if (settings.groupPlaylistHeadings) focusGroups() else openSidebar()
+                                        }
                                         else { nameFocus = false; resetToNow() }
                                     }
                                     return@onPreviewKeyEvent true

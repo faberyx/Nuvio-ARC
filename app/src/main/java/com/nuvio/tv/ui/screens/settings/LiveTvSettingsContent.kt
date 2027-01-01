@@ -589,7 +589,7 @@ internal fun LiveTvSettingsContent(
                     SubHeading("The List")
                     SettingsToggleRow(
                         "Group by Playlist",
-                        "With more than one playlist, each playlist's groups sit under its own heading, which you can fold away",
+                        "Off: hides the playlist and group filters in the guide and always shows all channels. On: each playlist's groups sit under foldable headings.",
                         s.groupPlaylistHeadings,
                         { update { it.copy(groupPlaylistHeadings = !it.groupPlaylistHeadings) } }
                     )
