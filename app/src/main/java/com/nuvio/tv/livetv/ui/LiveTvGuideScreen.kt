@@ -113,6 +113,7 @@ import com.nuvio.tv.livetv.model.LiveChannel
 import com.nuvio.tv.livetv.model.LiveTvSettings
 import com.nuvio.tv.livetv.model.effectiveGuideSize
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.v2.components.sidebarPageContent
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.delay
@@ -985,6 +986,7 @@ fun LiveTvGuideScreen(
     ) {
     Box(
         modifier = Modifier
+            .then(if (fullscreen) Modifier else Modifier.sidebarPageContent())
             .fillMaxSize()
             .background(guideCanvasColor(settings.guideBackdrop))
             .onGloballyPositioned { rootBounds = it.boundsInRoot() }

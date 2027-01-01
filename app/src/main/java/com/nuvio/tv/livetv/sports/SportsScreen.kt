@@ -86,6 +86,7 @@ import com.nuvio.tv.livetv.ui.ThemeGlow
 import com.nuvio.tv.livetv.ui.drawThemeGlow
 import com.nuvio.tv.livetv.ui.formatClock
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.v2.components.sidebarPageContent
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
@@ -349,6 +350,7 @@ fun SportsScreen(
     com.nuvio.tv.livetv.ui.FrameMeter("Sports")
     Box(
         Modifier
+            .then(if (fullscreen) Modifier else Modifier.sidebarPageContent())
             .fillMaxSize()
             .guideBackdrop(backdrop)
             .onGloballyPositioned { root = it.boundsInRoot() }
